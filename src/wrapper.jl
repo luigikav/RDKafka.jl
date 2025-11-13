@@ -227,6 +227,24 @@ function kafka_offsets_for_times(rk::Ptr{Cvoid}, rkparlist::Ptr{CKafkaTopicParti
     end
 end
 
+function kafka_assignment(rk::Ptr{Cvoid})
+    out = Ref{Ptr{CKafkaTopicPartitionList}}()
+    errcode = ccall((:rd_kafka_assignment, librdkafka), Cint,
+                    (Ptr{Cvoid}, Ref{Ptr{CKafkaTopicPartitionList}}), rk, out)
+    if errcode != 0
+        error("Assignment retrieval failed with error $errcode")
+    end
+    return out[]
+end
+
+function kafka_position(rk::Ptr{Cvoid}, rkparlist::Ptr{CKafkaTopicPartitionList})
+    errcode = ccall((:rd_kafka_position, librdkafka), Cint,
+                    (Ptr{Cvoid}, Ptr{CKafkaTopicPartitionList}), rk, rkparlist)
+    if errcode != 0
+        error("kafka_position failed with error $errcode")
+    end
+end
+
 function kafka_seek(rkt::Ptr{Cvoid}, partition::Int32, offset::Int64, timeout::Int=1000)
     errcode = ccall((:rd_kafka_seek, librdkafka), Cint,
                     (Ptr{Cvoid}, Cint, Clonglong, Cint), 
@@ -277,7 +295,58 @@ function kafka_consumer_poll(rk::Ptr{Cvoid}, timeout::Integer)
         
 end
 
-
 function kafka_message_destroy(msg_ptr::Ptr{CKafkaMessage})
     ccall((:rd_kafka_message_destroy, librdkafka), Cvoid, (Ptr{Cvoid},), msg_ptr)
+end
+
+function kafka_poll_set_consumer(rk::Ptr{Cvoid})
+    ccall((:rd_kafka_poll_set_consumer, librdkafka), Cvoid, (Ptr{Cvoid},), rk)
+end
+
+function kafka_consumer_close(rk::Ptr{Cvoid})
+    ccall((:rd_kafka_consumer_close, librdkafka), Cint, (Ptr{Cvoid},), rk)
+end
+
+function kafka_flush(rk::Ptr{Cvoid}, timeout::Integer)
+    errcode = ccall((:rd_kafka_flush, librdkafka), Cint,
+                    (Ptr{Cvoid}, Cint), rk, timeout)
+    if errcode != 0
+        error("kafka_flush failed with error $errcode")
+    end
+end
+
+function kafka_outq_len(rk::Ptr{Cvoid})
+    return ccall((:rd_kafka_outq_len, librdkafka), Cint, (Ptr{Cvoid},), rk)
+end
+
+function kafka_commit(rk::Ptr{Cvoid}, rkparlist::Ptr{CKafkaTopicPartitionList}, async::Integer)
+    errcode = ccall((:rd_kafka_commit, librdkafka), Cint,
+                    (Ptr{Cvoid}, Ptr{CKafkaTopicPartitionList}, Cint),
+                    rk, rkparlist, async)
+    if errcode != 0
+        error("kafka_commit failed with error $errcode")
+    end
+end
+
+function kafka_commit_current(rk::Ptr{Cvoid}, async::Integer)
+    kafka_commit(rk, Ptr{CKafkaTopicPartitionList}(0), async)
+end
+
+function kafka_committed(rk::Ptr{Cvoid}, rkparlist::Ptr{CKafkaTopicPartitionList}, timeout::Integer)
+    errcode = ccall((:rd_kafka_committed, librdkafka), Cint,
+                    (Ptr{Cvoid}, Ptr{CKafkaTopicPartitionList}, Cint),
+                    rk, rkparlist, timeout)
+    if errcode != 0
+        error("kafka_committed failed with error $errcode")
+    end
+end
+
+function kafka_commit_rc(rk::Ptr{Cvoid}, rkparlist::Ptr{CKafkaTopicPartitionList}, async::Integer)
+    return ccall((:rd_kafka_commit, librdkafka), Cint,
+                 (Ptr{Cvoid}, Ptr{CKafkaTopicPartitionList}, Cint),
+                 rk, rkparlist, async)
+end
+
+function kafka_commit_current_rc(rk::Ptr{Cvoid}, async::Integer)
+    return kafka_commit_rc(rk, Ptr{CKafkaTopicPartitionList}(0), async)
 end

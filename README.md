@@ -61,6 +61,7 @@ import RDKafka.produce
 p = KafkaProducer("localhost:9092")
 partition = 0
 produce(p, "quickstart-events", partition, "message key", "message payload")
+flush(p, 5000)
 ```
 
 In the consumer window you should see something like:
