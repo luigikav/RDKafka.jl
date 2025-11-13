@@ -56,3 +56,7 @@ function produce(p::KafkaProducer, topic::String, key, payload)
     partition_unassigned = -1
     produce(p, topic, partition_unassigned, key, payload)
 end
+
+function flush(p::KafkaProducer, timeout::Integer=5000)
+    kafka_flush(p.client.rk, timeout)
+end

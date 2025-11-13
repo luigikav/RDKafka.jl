@@ -46,11 +46,17 @@ function KafkaClient(typ::Integer, conf::Dict=Dict(); dr_cb=nothing, err_cb=noth
         kafka_conf_set_error_cb(c_conf, @cfunction(error_callback, Cvoid, (Ptr{Cvoid}, Cint, Ptr{Cchar}, Ptr{Cvoid})))
     end
     rk = kafka_new(c_conf, Cint(typ))
+    if Cint(typ) == KAFKA_TYPE_CONSUMER
+        kafka_poll_set_consumer(rk)
+    end
     client = KafkaClient(conf, typ, rk)
     polling = dr_cb != nothing || err_cb != nothing
     # seems like `kafka_destroy` also destroys its config, so we don't attempt it twice
     finalizer(client -> begin 
         polling = false
+        if client.typ == KAFKA_TYPE_CONSUMER
+            kafka_consumer_close(rk)
+        end
         kafka_destroy(rk)
     end, client)
     if dr_cb != nothing

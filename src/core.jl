@@ -1,4 +1,5 @@
 include("utils.jl")
+include("wrapper_consts.jl")
 include("wrapper.jl")
 include("client.jl")
 include("producer.jl")
